@@ -1,0 +1,4 @@
+bin/
+obj/
+sauvegarde*.txt
+scores.dat

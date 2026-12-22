@@ -1,0 +1,275 @@
+@startuml
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+package Models {
+
+    class Experience {
+        + Id : int
+        + Titre : string
+        + Indemnite : int
+        + AgeMinimum : int
+        + AgeMaximum : int
+        + AjouterCreneau(creneau : Creneau) : void
+        + VerifierAge(participant : Participant, dateCreneau : DateOnly) : void
+    }
+
+    class Creneau {
+        + Id : int
+        + Date : DateOnly
+        + Capacite : int
+        + PlacesRestantes() : int
+        + VerifierDisponibilite() : void
+    }
+
+    class Participant {
+        + Id : int
+        + Prenom : string
+        + Nom : string
+        + DateNaissance : DateOnly
+        + CalculerAge(date : DateOnly) : int
+        + VerifierPasDejaInscrit(experience : Experience) : void
+        + NombreAbsences() : int
+        + EstSuspendu() : bool
+        + CalculerIndemnites() : int
+    }
+
+    class Inscription {
+        + Id : int
+        + ParticipantId : int
+        + CreneauId : int
+        + Statut : StatutInscription
+        + Annuler(dateJour : DateOnly) : void
+        + Pointer(present : bool, dateJour : DateOnly) : void
+        {static} + VerifierInscription(participant : Participant, creneau : Creneau, dateJour : DateOnly) : void
+        - ExigerStatutInscrite() : void
+    }
+
+    enum StatutInscription {
+        Inscrite
+        Presente
+        Absente
+        Annulee
+    }
+
+    class Delais <<static>> {
+        {static} + InscriptionAutorisee(dateJour : DateOnly, dateCreneau : DateOnly) : bool
+        {static} + AnnulationAutorisee(dateJour : DateOnly, dateCreneau : DateOnly) : bool
+        {static} + PointageAutorise(dateJour : DateOnly, dateCreneau : DateOnly) : bool
+    }
+
+    Experience "1" -- "0..*" Creneau
+    Creneau "1" -- "0..*" Inscription
+    Participant "1" -- "0..*" Inscription
+
+    Inscription --> StatutInscription
+    Inscription ..> Delais
+    Experience ..> Participant
+    Participant ..> Experience
+}
+
+package Data {
+
+    class LaboContext {
+        + Experiences : DbSet<Experience>
+        + Creneaux : DbSet<Creneau>
+        + Participants : DbSet<Participant>
+        + Inscriptions : DbSet<Inscription>
+    }
+}
+
+package Repositories {
+
+    interface ILaboRepository {
+        + ListerExperiences() : List<Experience>
+        + TrouverExperience(id : int) : Experience
+        + ListerParticipants() : List<Participant>
+        + TrouverParticipant(id : int) : Participant
+        + ListerCreneaux() : List<Creneau>
+        + TrouverCreneau(id : int) : Creneau
+        + TrouverInscription(id : int) : Inscription
+        + AjouterExperience(experience : Experience) : void
+        + AjouterParticipant(participant : Participant) : void
+        + AjouterCreneau(creneau : Creneau) : void
+        + AjouterInscription(inscription : Inscription) : void
+        + Enregistrer() : void
+    }
+
+    class LaboRepository
+}
+
+package Services {
+
+    class ExperienceService {
+        + ListerExperiences() : List<ExperienceDto>
+        + TrouverExperience(id : int) : ExperienceDto
+        + CreerExperience(dto : CreationExperienceDto) : ExperienceDto
+        + CreerCreneau(id : int, dto : CreationCreneauDto) : CreneauDto
+    }
+
+    class ParticipantService {
+        + GetListeParticipant() : List<Participant>
+        + GetParticipantID(id : int) : Participant
+        + CreerParticipant(prenom : string, nom : string, dateNaissance : DateOnly) : Participant
+    }
+
+    class InscriptionService {
+        + Inscrire(creneauId : int, participantId : int) : Inscription
+        + Annuler(inscriptionId : int) : Inscription
+        + Pointer(inscriptionId : int, present : bool) : Inscription
+    }
+
+    class EligibiliteService {
+        + ListerCreneauxOuverts(participantId : int, dateJour : DateOnly) : List<CreneauDto>
+    }
+}
+
+package Controllers {
+
+    class ExperiencesController {
+        + ListerExperiences()
+        + TrouverExperience(id : int)
+        + CreerExperience(dto : CreationExperienceDto)
+        + CreerCreneau(id : int, dto : CreationCreneauDto)
+    }
+
+    class ParticipantsController {
+        + GetParticipants()
+        + GetParticipant(id : int)
+        + CreerParticipant(dto : CreationParticipantDto)
+    }
+
+    class CreneauxController {
+        + Inscrire(id : int, dto : CreationInscriptionDto)
+    }
+
+    class InscriptionsController {
+        + Annuler(id : int)
+        + Pointer(id : int, dto : PresenceDto)
+    }
+
+    class CreneauxOuvertsController {
+        + ListerCreneauxOuverts(id : int)
+    }
+}
+
+package Dtos {
+
+    class ExperienceDto {
+        + Id : int
+        + Titre : string
+        + Indemnite : int
+        + AgeMinimum : int
+        + AgeMaximum : int
+        + Creneaux : List<CreneauDto>
+    }
+
+    class CreneauDto {
+        + Id : int
+        + Experience : string
+        + Date : DateOnly
+        + Capacite : int
+        + PlacesRestantes : int
+    }
+
+    class ParticipantDto {
+        + Id : int
+        + Prenom : string
+        + Nom : string
+        + DateNaissance : DateOnly
+        + Absences : int
+        + Suspendu : bool
+        + Indemnites : int
+        + Inscriptions : List<InscriptionDto>
+    }
+
+    class InscriptionDto {
+        + Id : int
+        + Participant : string
+        + Experience : string
+        + Date : DateOnly
+        + Statut : string
+    }
+
+    class CreationExperienceDto {
+        + Titre : string
+        + Indemnite : int
+        + AgeMinimum : int
+        + AgeMaximum : int
+    }
+
+    class CreationCreneauDto {
+        + Date : DateOnly
+        + Capacite : int
+    }
+
+    class CreationParticipantDto {
+        + Prenom : string
+        + Nom : string
+        + DateNaissance : DateOnly
+    }
+
+    class CreationInscriptionDto {
+        + ParticipantId : int
+    }
+
+    class PresenceDto {
+        + Present : bool
+    }
+
+    ExperienceDto "1" --> "0..*" CreneauDto
+    ParticipantDto "1" --> "0..*" InscriptionDto
+}
+
+package UnitTests {
+
+    class LaboRepositoryBouchon
+}
+
+LaboRepository ..|> ILaboRepository
+LaboRepositoryBouchon ..|> ILaboRepository
+
+LaboRepository --> LaboContext
+
+LaboContext ..> Experience
+LaboContext ..> Participant
+LaboContext ..> Creneau
+LaboContext ..> Inscription
+
+ExperiencesController --> ExperienceService
+ParticipantsController --> ParticipantService
+CreneauxController --> InscriptionService
+InscriptionsController --> InscriptionService
+CreneauxOuvertsController --> EligibiliteService
+
+ExperienceService --> ILaboRepository
+ParticipantService --> ILaboRepository
+InscriptionService --> ILaboRepository
+EligibiliteService --> ILaboRepository
+
+ExperienceService ..> Experience
+ExperienceService ..> Creneau
+ParticipantService ..> Participant
+InscriptionService ..> Inscription
+EligibiliteService ..> Inscription
+
+ExperienceService ..> ExperienceDto
+ExperienceService ..> CreneauDto
+ExperienceService ..> CreationExperienceDto
+ExperienceService ..> CreationCreneauDto
+EligibiliteService ..> CreneauDto
+
+ParticipantsController ..> ParticipantDto
+ParticipantsController ..> CreationParticipantDto
+CreneauxController ..> CreationInscriptionDto
+CreneauxController ..> InscriptionDto
+InscriptionsController ..> PresenceDto
+InscriptionsController ..> InscriptionDto
+
+ExperienceDto ..> Experience
+CreneauDto ..> Creneau
+ParticipantDto ..> Participant
+InscriptionDto ..> Inscription
+
+@enduml

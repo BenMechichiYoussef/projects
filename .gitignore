@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+.vscode/
+.pio/
+__pycache__/
+bin/
+obj/
+test_vision
+test_vision.exe
